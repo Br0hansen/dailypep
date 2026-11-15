@@ -9,7 +9,7 @@ Cloud support in this first version is **explicit backup and restore**, not auto
 1. Open the DailyPep project: https://supabase.com/dashboard/project/tgqcyfviukurtovtxphy
 2. Run `supabase/migrations/202611080001_backups.sql` once in the SQL editor. It creates a table, per-user row-level security, and an atomic revision-checked save function.
 3. Copy `.env.example` to `.env.local`. Add the project's **public anon or publishable key** to `VITE_SUPABASE_ANON_KEY`. Never use a `service_role`/secret key. The project URL is already filled in.
-4. Enable email sign-in in Authentication. Set the Site URL to the deployed app URL and allow that exact URL under redirect URLs. For local testing, allow the development URL too.
+4. Enable email sign-in in Authentication. Configure both the **Magic Link or OTP** and **Confirm sign up** email templates to include `{{ .Token }}`. DailyPep verifies that one-time code inside the installed PWA, so the session cannot accidentally end up in Safari. The shared Supabase project may keep `{{ .ConfirmationURL }}` in the same templates for other clients that still use links. Add the deployed DailyPep URL under redirect URLs if a link fallback is retained; allow the development URL for local testing too.
 5. Restart the development server or rebuild the app after changing environment variables. Without both values, local saving and JSON backups still work.
 
 ## Backup conflicts

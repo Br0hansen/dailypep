@@ -1,16 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyData } from './validation';
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), signInWithOtp: vi.fn(), getSession: vi.fn() }));
-vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc: mocks.rpc, auth: { signInWithOtp: mocks.signInWithOtp, getSession: mocks.getSession } }) }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(), getSession: vi.fn() }));
+vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ rpc: mocks.rpc, auth: { signInWithOtp: mocks.signInWithOtp, verifyOtp: mocks.verifyOtp, getSession: mocks.getSession } }) }));
 beforeEach(() => {
   vi.resetModules();
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-test-key');
   mocks.rpc.mockReset();
+  mocks.signInWithOtp.mockReset();
+  mocks.verifyOtp.mockReset();
   mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'alice' }, access_token: 'alice-token' } }, error: null });
 });
 afterEach(() => vi.unstubAllEnvs());
+
+describe('in-app email code sign-in', () => {
+  it('requests an email OTP without a browser redirect link', async () => {
+    mocks.signInWithOtp.mockResolvedValue({ error: null });
+    const { requestEmailOtp } = await import('./cloud');
+    await requestEmailOtp(' alice@example.com ');
+    expect(mocks.signInWithOtp).toHaveBeenCalledWith({ email: 'alice@example.com' });
+  });
+
+  it('verifies the code in the current PWA context and returns its session', async () => {
+    const session = { user: { id: 'alice' }, access_token: 'alice-token' };
+    mocks.verifyOtp.mockResolvedValue({ data: { session }, error: null });
+    const { verifyEmailOtp } = await import('./cloud');
+    await expect(verifyEmailOtp(' alice@example.com ', ' 123456 ')).resolves.toBe(session);
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({ email: 'alice@example.com', token: '123456', type: 'email' });
+  });
+
+  it('does not report success when Supabase returns no session', async () => {
+    mocks.verifyOtp.mockResolvedValue({ data: { session: null }, error: null });
+    const { verifyEmailOtp } = await import('./cloud');
+    await expect(verifyEmailOtp('alice@example.com', '123456')).rejects.toThrow('no session');
+  });
+});
 
 describe('revision-checked cloud backup', () => {
   it('passes an explicit expected revision to the atomic server function', async () => {

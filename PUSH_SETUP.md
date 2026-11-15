@@ -83,7 +83,7 @@ by name and never contains the credential itself.
 
 ## User requirements
 
-- The user must be signed in.
+- The user must be signed in with the email code inside the installed PWA.
 - Notification permission must be granted from the explicit Enable button.
 - On iPhone/iPad, DailyPep must first be added to the Home Screen and opened from its icon.
 - The last device that syncs a changed plan sets that plan's IANA time zone. Opening the app refreshes the time zone and schedule.

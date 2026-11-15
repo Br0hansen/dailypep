@@ -8,9 +8,15 @@ export const cloudConfigured = !!url && !!key;
 const client = cloudConfigured ? createClient(url!, key!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 function requireClient() { if (!client) throw new Error('Supabase has not been configured. Local saving is still available.'); return client; }
 
-export async function signIn(email: string): Promise<void> {
-  const { error } = await requireClient().auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${location.origin}${location.pathname}` } });
+export async function requestEmailOtp(email: string): Promise<void> {
+  const { error } = await requireClient().auth.signInWithOtp({ email: email.trim() });
   if (error) throw error;
+}
+export async function verifyEmailOtp(email: string, token: string): Promise<Session> {
+  const { data, error } = await requireClient().auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'email' });
+  if (error) throw error;
+  if (!data.session) throw new Error('The sign-in code was accepted, but no session was created. Request a new code and try again.');
+  return data.session;
 }
 export async function signOut(): Promise<void> {
   const { error } = await requireClient().auth.signOut();
